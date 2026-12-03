@@ -11,7 +11,7 @@ services:
       - key: COOKIE_SECURE
         value: "true"
       - key: ALLOW_SANDBOX_BILLING
-        value: "true"
+        value: "false"
       - key: CURRENCY
         value: INR
       - key: PLAN_BASIC_PRICE_SUBUNIT
