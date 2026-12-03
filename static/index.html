@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Video Editing Studio SaaS</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">AI</div>
+        <div>
+          <h1 class="brand-name">AI Video Editing Studio</h1>
+          <p class="brand-sub" id="engine-status-text">FastAPI SaaS • FFmpeg Studio Engine</p>
+        </div>
+      </div>
+
+      <nav id="main-nav" class="top-nav hidden" role="tablist" aria-label="Dashboard sections">
+        <button type="button" class="nav-btn active" role="tab" aria-selected="true" data-view="studio" id="nav-studio">Studio Workspace</button>
+        <button type="button" class="nav-btn" role="tab" aria-selected="false" data-view="pricing" id="nav-pricing">Pricing &amp; Plans</button>
+        <button type="button" class="nav-btn" role="tab" aria-selected="false" data-view="account" id="nav-account">Account &amp; Billing</button>
+        <button type="button" class="nav-btn hidden" role="tab" aria-selected="false" data-view="admin" id="nav-admin">Admin Payments</button>
+      </nav>
+
+      <div class="topbar-right">
+        <div id="user-pill-area" class="user-bar hidden">
+          <span class="plan-badge" id="header-plan-badge">FREE</span>
+          <span class="quota-pill" id="header-quota-pill">0 / 3 renders</span>
+          <span class="user-name" id="header-user-name">User</span>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-logout">Sign Out</button>
+        </div>
+        <div id="guest-actions" class="guest-bar">
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-guest-pricing">View Plans</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-guest-auth">Sign In</button>
+        </div>
+      </div>
+    </header>
+
+    <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+    <main class="main-content">
+      <!-- AUTHENTICATION VIEW -->
+      <section id="view-auth" class="view-section active">
+        <div class="auth-grid">
+          <div class="card auth-hero">
+            <span class="badge badge-accent">Creator SaaS Platform</span>
+            <h2>Edit, Enhance &amp; Export Videos Faster with AI</h2>
+            <p class="muted">
+              Powered by your local FFmpeg, Whisper &amp; MediaPipe video engine. Sign in or create a free account to start editing, or upgrade to Basic / Pro for 1080p–4K exports and One-Click Auto Edit.
+            </p>
+            <div class="hero-highlights">
+              <div class="hl-item"><strong>Free Plan</strong><span>3 monthly renders • 720p export • Core tools</span></div>
+              <div class="hl-item"><strong>Basic Plan</strong><span>30 monthly renders • 1080p export • Shorts 9:16 &amp; AI Captions</span></div>
+              <div class="hl-item"><strong>Pro Plan</strong><span>Unlimited renders • 4K/3D export • One-Click Auto Edit &amp; AI BG Cutout</span></div>
+            </div>
+          </div>
+
+          <div class="card auth-card">
+            <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
+              <button type="button" class="auth-tab active" id="tab-login" role="tab" aria-selected="true" data-auth-mode="login">Sign In</button>
+              <button type="button" class="auth-tab" id="tab-register" role="tab" aria-selected="false" data-auth-mode="register">Create Account</button>
+            </div>
+
+            <form id="login-form" class="form-stack">
+              <div class="field">
+                <label for="login-email">Email Address</label>
+                <input type="email" id="login-email" class="input" required placeholder="you@example.com" autocomplete="email" />
+              </div>
+              <div class="field">
+                <label for="login-password">Password</label>
+                <input type="password" id="login-password" class="input" required placeholder="Enter your password" autocomplete="current-password" />
+              </div>
+              <button type="submit" class="btn btn-primary btn-full" id="btn-login-submit">Sign In to Studio</button>
+            </form>
+
+            <form id="register-form" class="form-stack hidden">
+              <div class="field">
+                <label for="reg-name">Full Name</label>
+                <input type="text" id="reg-name" class="input" required minlength="2" placeholder="Creator Name" autocomplete="name" />
+              </div>
+              <div class="field">
+                <label for="reg-email">Email Address</label>
+                <input type="email" id="reg-email" class="input" required placeholder="you@example.com" autocomplete="email" />
+              </div>
+              <div class="field">
+                <label for="reg-password">Password (min 6 characters)</label>
+                <input type="password" id="reg-password" class="input" required minlength="6" placeholder="Create a strong password" autocomplete="new-password" />
+              </div>
+              <button type="submit" class="btn btn-emerald btn-full" id="btn-register-submit">Create Free Account</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- STUDIO WORKSPACE VIEW -->
+      <section id="view-studio" class="view-section">
+        <div class="studio-layout">
+          <!-- Left Sidebar: Upload + Tools + Auto Edit -->
+          <aside class="card sidebar-left" aria-label="Video Upload and Editing Tools">
+            <div class="upload-zone" id="upload-dropzone">
+              <input type="file" id="video-upload-input" class="sr-only" accept="video/*,.mp4,.mov,.mkv,.avi,.webm,.m4v" aria-label="Upload video file" />
+              <div class="button-row">
+                <button type="button" class="btn btn-primary btn-sm" id="btn-upload-video">Upload Video</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-demo-video">Load Demo Clip</button>
+              </div>
+              <p class="muted small-note" id="upload-limit-note">Max upload: 100 MB (Free)</p>
+            </div>
+
+            <div class="auth-tabs" role="tablist" aria-label="Editor panel mode">
+              <button type="button" class="auth-tab active" id="panel-mode-tools" role="tab" aria-selected="true" data-editor-mode="tools">Tools</button>
+              <button type="button" class="auth-tab" id="panel-mode-auto" role="tab" aria-selected="false" data-editor-mode="auto">Auto Edit (Pro)</button>
+            </div>
+
+            <div id="tools-container" class="stack-gap">
+              <div id="tool-list" class="tool-list" role="listbox" aria-label="Available editing tools"></div>
+
+              <div class="subcard">
+                <div class="row-between">
+                  <strong id="selected-tool-name">Select a Tool</strong>
+                  <span class="badge" id="selected-tool-tier">FREE</span>
+                </div>
+                <p class="muted small-note" id="selected-tool-desc">Pick any tool above to preview options.</p>
+                <div class="field">
+                  <label for="tool-option-select">Option / Preset</label>
+                  <select id="tool-option-select" class="input"></select>
+                </div>
+                <button type="button" class="btn btn-primary btn-full" id="btn-apply-tool" disabled>Apply Effect</button>
+              </div>
+            </div>
+
+            <form id="auto-edit-form" class="stack-gap hidden">
+              <div class="row-between">
+                <strong>One-Click Auto Edit</strong>
+                <span class="badge badge-pro">PRO</span>
+              </div>
+              <p class="muted small-note">Runs speech silence/filler removal, noise reduction, overlays &amp; 1080p master via the desktop engine.</p>
+              <div class="field">
+                <label for="auto-look">Color Look</label>
+                <select id="auto-look" class="input">
+                  <option value="cinematic">Cinematic</option>
+                  <option value="vivid">Vivid</option>
+                  <option value="warm">Warm</option>
+                  <option value="cool">Cool</option>
+                  <option value="bw">Black &amp; White</option>
+                  <option value="none">None</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="auto-shorts">Shorts 9:16 Mode</label>
+                <select id="auto-shorts" class="input">
+                  <option value="none">Keep Landscape</option>
+                  <option value="blur">Shorts 9:16 (Blur BG)</option>
+                  <option value="crop">Shorts 9:16 (Center Crop)</option>
+                  <option value="face">Shorts 9:16 (Face Crop)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="auto-title">Intro Title (optional)</label>
+                <input type="text" id="auto-title" class="input" placeholder="Video Title" />
+              </div>
+              <div class="field">
+                <label for="auto-subscribe">Subscribe Text</label>
+                <input type="text" id="auto-subscribe" class="input" value="SUBSCRIBE NOW" />
+              </div>
+              <button type="submit" class="btn btn-emerald btn-full" id="btn-run-auto-edit" disabled>Run Pro Auto Edit</button>
+            </form>
+          </aside>
+
+          <!-- Center Stage: Video Player, Progress, Export -->
+          <section class="card stage-center" aria-label="Video preview and export controls">
+            <div class="row-between wrap-gap">
+              <div class="meta-bar">
+                <span class="badge badge-accent" id="active-video-label">No Video Selected</span>
+                <span class="meta-chip" id="active-video-meta">—</span>
+              </div>
+              <div class="export-bar">
+                <label for="export-quality-select" class="sr-only">Export quality</label>
+                <select id="export-quality-select" class="input input-sm" aria-label="Export quality">
+                  <option value="720p">720p HD (Free+)</option>
+                  <option value="1080p">1080p Full HD (Basic+)</option>
+                  <option value="2k">2K QHD (Pro)</option>
+                  <option value="4k">4K Ultra HD (Pro)</option>
+                  <option value="3d_anaglyph">3D Anaglyph (Pro)</option>
+                </select>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-export-video" disabled>Export</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-ai-captions" disabled>AI Captions</button>
+              </div>
+            </div>
+
+            <div class="player-box">
+              <div id="player-placeholder" class="placeholder">
+                <h3>Upload a Video or Load Demo Clip</h3>
+                <p class="muted">Non-destructive editing keeps your original safe in private user storage.</p>
+              </div>
+              <video id="video-player" class="hidden" controls playsinline preload="metadata"></video>
+            </div>
+
+            <div class="subcard">
+              <div class="row-between">
+                <strong id="job-status-title">Processing Queue: Idle</strong>
+                <span id="job-status-pct">0%</span>
+              </div>
+              <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="job-progressbar">
+                <div class="progress-fill" id="job-progress-fill" style="width: 0%"></div>
+              </div>
+              <p class="muted small-note" id="job-status-msg">Ready for editing or export.</p>
+            </div>
+
+            <div id="ai-captions-card" class="subcard hidden">
+              <div class="row-between">
+                <strong>AI Social Captions &amp; Tags</strong>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-close-captions">Hide</button>
+              </div>
+              <pre id="ai-captions-output" class="captions-pre"></pre>
+            </div>
+          </section>
+
+          <!-- Right Sidebar: User Media & Exports -->
+          <aside class="card sidebar-right" aria-label="Your videos and exports">
+            <h2 class="panel-title">Your Studio Library</h2>
+            <p class="muted small-note">Originals, edited previews, and final exports isolated to your account.</p>
+            <div id="video-library-list" class="library-list">
+              <p class="muted small-note">No videos yet.</p>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- PRICING & PLANS VIEW -->
+      <section id="view-pricing" class="view-section">
+        <div class="section-header">
+          <h2>Choose Your Monthly Subscription</h2>
+          <p class="muted" id="billing-mode-banner">Configurable monthly plans with secure Razorpay checkout.</p>
+        </div>
+        <div id="plans-grid" class="plans-grid"></div>
+      </section>
+
+      <!-- ACCOUNT & BILLING VIEW -->
+      <section id="view-account" class="view-section">
+        <div class="account-grid">
+          <div class="card stack-gap">
+            <h2 class="panel-title">Subscription &amp; Usage</h2>
+            <div class="subcard stack-gap">
+              <div class="row-between">
+                <span>Active Plan</span>
+                <strong id="acct-plan-name">—</strong>
+              </div>
+              <div class="row-between">
+                <span>Status</span>
+                <span class="badge" id="acct-sub-status">—</span>
+              </div>
+              <div class="row-between">
+                <span>Valid Until</span>
+                <span id="acct-period-end">—</span>
+              </div>
+              <div class="row-between">
+                <span>Monthly Renders Used</span>
+                <span id="acct-renders-used">—</span>
+              </div>
+              <div class="button-row">
+                <button type="button" class="btn btn-primary btn-sm" id="btn-acct-upgrade">Change / Upgrade Plan</button>
+                <button type="button" class="btn btn-danger-ghost btn-sm hidden" id="btn-cancel-sub">Cancel Auto-Renew</button>
+              </div>
+            </div>
+
+            <h2 class="panel-title">Profile Settings</h2>
+            <form id="profile-form" class="form-stack">
+              <div class="field">
+                <label for="acct-email">Email</label>
+                <input type="email" id="acct-email" class="input" disabled />
+              </div>
+              <div class="field">
+                <label for="acct-fullname">Full Name</label>
+                <input type="text" id="acct-fullname" class="input" required minlength="2" />
+              </div>
+              <button type="submit" class="btn btn-secondary btn-sm">Update Profile</button>
+            </form>
+
+            <h2 class="panel-title">Change Password</h2>
+            <form id="password-form" class="form-stack">
+              <div class="field">
+                <label for="pw-current">Current Password</label>
+                <input type="password" id="pw-current" class="input" required />
+              </div>
+              <div class="field">
+                <label for="pw-new">New Password</label>
+                <input type="password" id="pw-new" class="input" required minlength="6" />
+              </div>
+              <button type="submit" class="btn btn-secondary btn-sm">Update Password</button>
+            </form>
+          </div>
+
+          <div class="card stack-gap">
+            <h2 class="panel-title">Payment &amp; Invoice History</h2>
+            <p class="muted small-note">Only verified order/payment IDs and amounts are stored. Card details are never stored on our servers.</p>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Receipt</th>
+                    <th>Plan</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th>Date</th>
+                  </tr>
+                </thead>
+                <tbody id="payments-tbody">
+                  <tr><td colspan="5" class="muted">No payments yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ADMIN PAYMENT & CONTROL DASHBOARD VIEW (Admin role only) -->
+      <section id="view-admin" class="view-section">
+        <div class="admin-container stack-gap">
+          <div class="row-between wrap-gap">
+            <div>
+              <h2 style="margin:0">Admin Control Dashboard</h2>
+              <p class="muted small-note">Restricted to administrator accounts. Manage payments, refunds, subscription pricing, and user access.</p>
+            </div>
+            <div class="button-row">
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-admin-refresh">Refresh</button>
+              <a class="btn btn-primary btn-sm" id="btn-admin-export-csv" href="/api/admin/payments/export.csv" download="payment_report.csv">Download CSV</a>
+            </div>
+          </div>
+
+          <div class="admin-subtabs" role="tablist" aria-label="Admin sections">
+            <button type="button" class="auth-tab active" role="tab" aria-selected="true" data-admin-tab="payments" id="admin-tab-payments">Payments &amp; Refunds</button>
+            <button type="button" class="auth-tab" role="tab" aria-selected="false" data-admin-tab="plans" id="admin-tab-plans">Plans &amp; Pricing</button>
+            <button type="button" class="auth-tab" role="tab" aria-selected="false" data-admin-tab="users" id="admin-tab-users">Users &amp; Access</button>
+          </div>
+
+          <div id="admin-pane-payments" class="stack-gap">
+
+          <div class="kpi-grid">
+            <div class="card kpi-card">
+              <span class="muted small-note">Total Revenue (Paid)</span>
+              <strong class="kpi-value" id="kpi-revenue">₹0</strong>
+            </div>
+            <div class="card kpi-card">
+              <span class="muted small-note">Successful Payments</span>
+              <strong class="kpi-value kpi-success" id="kpi-paid">0</strong>
+            </div>
+            <div class="card kpi-card">
+              <span class="muted small-note">Pending Orders</span>
+              <strong class="kpi-value kpi-warn" id="kpi-pending">0</strong>
+            </div>
+            <div class="card kpi-card">
+              <span class="muted small-note">Failed / Cancelled / Refunded</span>
+              <strong class="kpi-value kpi-danger" id="kpi-failed">0</strong>
+            </div>
+          </div>
+
+          <div class="card stack-gap">
+            <form id="admin-filter-form" class="filter-bar">
+              <div class="field filter-grow">
+                <label for="admin-search">Search Customer / Payment ID</label>
+                <input type="text" id="admin-search" class="input input-sm" placeholder="Name, email, pay_..., order_..." />
+              </div>
+              <div class="field">
+                <label for="admin-status">Status</label>
+                <select id="admin-status" class="input input-sm">
+                  <option value="all">All Statuses</option>
+                  <option value="paid">Paid</option>
+                  <option value="pending">Pending</option>
+                  <option value="failed">Failed</option>
+                  <option value="cancelled">Cancelled</option>
+                  <option value="refunded">Refunded</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="admin-date-from">From Date</label>
+                <input type="date" id="admin-date-from" class="input input-sm" />
+              </div>
+              <div class="field">
+                <label for="admin-date-to">To Date</label>
+                <input type="date" id="admin-date-to" class="input input-sm" />
+              </div>
+              <div class="filter-actions">
+                <button type="submit" class="btn btn-primary btn-sm">Apply Filters</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-admin-clear">Clear</button>
+              </div>
+            </form>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Customer</th>
+                    <th>Payment / Order ID</th>
+                    <th>Plan</th>
+                    <th>Amount</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-payments-tbody">
+                  <tr><td colspan="7" class="muted">No payment records found.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          </div>
+
+          <!-- Admin Subpane: Plans & Pricing Editor -->
+          <div id="admin-pane-plans" class="card stack-gap hidden">
+            <h3 style="margin:0">Edit Subscription Plans &amp; Monthly Pricing</h3>
+            <p class="muted small-note">Changes apply immediately across Pricing &amp; Plans and Razorpay Checkout (use -1 renders for Unlimited).</p>
+            <div id="admin-plans-editor" class="plans-grid"></div>
+          </div>
+
+          <!-- Admin Subpane: Users & Access Manager -->
+          <div id="admin-pane-users" class="card stack-gap hidden">
+            <div class="row-between wrap-gap">
+              <div>
+                <h3 style="margin:0">Customer Accounts &amp; Access</h3>
+                <p class="muted small-note">Grant/change subscription plans or disable/enable user accounts.</p>
+              </div>
+              <form id="admin-user-search-form" class="button-row">
+                <label for="admin-user-search" class="sr-only">Search users</label>
+                <input type="text" id="admin-user-search" class="input input-sm" placeholder="Search name or email..." />
+                <button type="submit" class="btn btn-secondary btn-sm">Search</button>
+              </form>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>User</th>
+                    <th>Role</th>
+                    <th>Active Plan</th>
+                    <th>Status</th>
+                    <th>Admin Controls</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-users-tbody">
+                  <tr><td colspan="5" class="muted">Loading users...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Pre-Payment Subscription Summary Modal -->
+  <div id="checkout-summary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="checkout-summary-title">
+    <div class="modal-card">
+      <h2 id="checkout-summary-title" style="margin:0">Review Subscription &amp; Pay</h2>
+      <p class="muted small-note">Confirm your plan details before opening Razorpay's secure checkout.</p>
+      <div class="subcard stack-gap" id="checkout-summary-body"></div>
+      <p class="muted small-note">
+        Accepted methods: <strong>UPI, Credit/Debit Cards, NetBanking &amp; Wallets</strong>. Card numbers, CVV, and UPI PIN are handled solely by Razorpay and never stored on our servers.
+      </p>
+      <div class="button-row modal-actions">
+        <button type="button" class="btn btn-ghost" id="btn-summary-cancel">Cancel</button>
+        <button type="button" class="btn btn-emerald" id="btn-summary-proceed">Proceed to Secure Payment</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Local Sandbox Checkout Modal (shown only when Razorpay keys are not set in .env) -->
+  <div id="sandbox-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="sandbox-modal-title">
+    <div class="modal-card">
+      <h2 id="sandbox-modal-title" style="margin:0">Razorpay Local Test Mode</h2>
+      <p class="muted small-note" id="sandbox-modal-desc">
+        Razorpay API keys are not configured in <code>.env</code> yet, so local sandbox checkout is active for testing successful, failed, and cancelled payments without real charges.
+      </p>
+      <div class="subcard stack-gap" id="sandbox-order-summary"></div>
+      <div class="button-row modal-actions">
+        <button type="button" class="btn btn-ghost" id="btn-sandbox-cancel">Cancel Payment</button>
+        <button type="button" class="btn btn-danger-ghost" id="btn-sandbox-fail">Simulate Failure</button>
+        <button type="button" class="btn btn-emerald" id="btn-sandbox-confirm">Simulate Successful Payment</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Payment Detail & Refund Modal -->
+  <div id="admin-payment-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="admin-detail-title">
+    <div class="modal-card">
+      <h2 id="admin-detail-title" style="margin:0">Payment Details</h2>
+      <div class="subcard stack-gap" id="admin-detail-body"></div>
+      <div id="admin-refund-box" class="field hidden">
+        <label for="admin-refund-reason">Refund Reason (optional)</label>
+        <input type="text" id="admin-refund-reason" class="input input-sm" placeholder="e.g. Customer requested cancellation" />
+      </div>
+      <div class="button-row modal-actions">
+        <button type="button" class="btn btn-ghost" id="btn-admin-detail-close">Close</button>
+        <button type="button" class="btn btn-danger-ghost hidden" id="btn-admin-issue-refund">Issue Full Refund</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>
