@@ -335,16 +335,18 @@ class Database:
                 (norm_email, full_name.strip(), password_hash, assigned_role, now, now),
             )
             user_id = cur.lastrowid
-            # Assign Free plan on signup
+            # Assign Pro plan to admins for testing, Free plan to regular users on signup
+            initial_plan = "pro" if assigned_role == "admin" else "free"
+            initial_provider = "admin_grant" if assigned_role == "admin" else "free"
             period_end = (datetime.now(timezone.utc) + timedelta(days=3650)).isoformat()
             conn.execute(
                 """
                 INSERT INTO subscriptions (
                     user_id, plan_code, status, provider, provider_sub_id,
                     current_period_start, current_period_end, cancel_at_period_end, created_at, updated_at
-                ) VALUES (?, 'free', 'active', 'free', '', ?, ?, 0, ?, ?)
+                ) VALUES (?, ?, 'active', ?, '', ?, ?, 0, ?, ?)
                 """,
-                (user_id, now, period_end, now, now),
+                (user_id, initial_plan, initial_provider, now, period_end, now, now),
             )
             row = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
             return dict(row)

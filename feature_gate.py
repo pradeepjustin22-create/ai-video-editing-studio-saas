@@ -155,9 +155,12 @@ WEB_TOOL_CATALOG: List[Dict[str, Any]] = [
 
 
 def get_effective_subscription(user_id: int) -> Dict[str, Any]:
-    """Returns active subscription + plan details; falls back to Free if expired."""
+    """Returns active subscription + plan details; falls back to Free if expired (Admins always get Pro)."""
+    user = db.get_user_by_id(user_id)
     sub = db.get_active_subscription(user_id)
     effective_code = sub["plan_code"] if sub["status"] == "active" else "free"
+    if user and str(user.get("role", "")).lower() == "admin":
+        effective_code = "pro"
     plan = db.get_plan(effective_code) or db.get_plan("free")
     renders_used = db.count_monthly_renders(user_id)
     limit = int(plan["monthly_render_limit"])
