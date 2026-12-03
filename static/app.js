@@ -513,7 +513,9 @@ async function loadPlans() {
 
   $("billing-mode-banner").textContent = appState.razorpayEnabled
     ? "Razorpay Checkout enabled (UPI, Cards, NetBanking & Wallets) — verified cryptographically server-side."
-    : "Local Razorpay Sandbox Test Mode active (configure Razorpay credentials in server .env for live gateway).";
+    : appState.sandboxEnabled
+    ? "Local Razorpay Sandbox Test Mode active (configure Razorpay credentials in server .env for live gateway)."
+    : "Secure monthly subscriptions powered by Razorpay Checkout (UPI, Cards, NetBanking & Wallets).";
 
   renderPlans();
 }
