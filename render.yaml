@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: ai-video-editing-studio-saas
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: ALLOW_SANDBOX_BILLING
+        value: "true"
+      - key: CURRENCY
+        value: INR
+      - key: PLAN_BASIC_PRICE_SUBUNIT
+        value: "49900"
+      - key: PLAN_PRO_PRICE_SUBUNIT
+        value: "149900"
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: ADMIN_EMAILS
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
