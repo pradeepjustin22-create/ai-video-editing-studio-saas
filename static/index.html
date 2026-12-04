@@ -136,10 +136,18 @@
                 <strong>One-Click Auto Edit</strong>
                 <span class="badge badge-pro">PRO</span>
               </div>
-              <p class="muted small-note">Runs speech silence/filler removal, noise reduction, overlays &amp; 1080p master via the desktop engine.</p>
+              <p class="muted small-note">Runs speech silence/filler removal, noise reduction, style theme FX &amp; 1080p master via the desktop engine.</p>
               <div class="field">
-                <label for="auto-look">Color Look</label>
+                <label for="auto-theme">Auto Edit Theme</label>
+                <select id="auto-theme" class="input">
+                  <option value="auto">Auto (Smart AI)</option>
+                </select>
+                <span id="auto-theme-hint" class="muted small-note">Smart AI picks look, music, FX &amp; motion for each clip automatically</span>
+              </div>
+              <div class="field">
+                <label for="auto-look">Color Look Override</label>
                 <select id="auto-look" class="input">
+                  <option value="auto">Auto (Follow Theme)</option>
                   <option value="cinematic">Cinematic</option>
                   <option value="vivid">Vivid</option>
                   <option value="warm">Warm</option>

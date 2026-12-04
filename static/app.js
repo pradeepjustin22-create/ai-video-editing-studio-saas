@@ -7,6 +7,7 @@ const appState = {
   currency: "INR",
   businessName: "AI Video Editing Studio",
   tools: [],
+  autoThemes: [],
   selectedToolId: null,
   videos: [],
   activeVideoId: null,
@@ -170,6 +171,7 @@ async function refreshStudioState() {
   const data = await api("/api/studio/state");
   appState.subscription = data.subscription;
   appState.tools = data.tools || [];
+  appState.autoThemes = data.auto_themes || [];
   appState.videos = data.videos || [];
   updateHeaderForUser();
 
@@ -179,6 +181,7 @@ async function refreshStudioState() {
     : "FastAPI SaaS • FFmpeg missing";
 
   renderTools();
+  renderAutoThemes();
   renderLibrary();
 
   if (!appState.activeVideoId && appState.videos.length) {
@@ -271,11 +274,38 @@ function renderPlayer(video) {
   }
 }
 
+function updateAutoThemeHint() {
+  const sel = $("auto-theme");
+  const hint = $("auto-theme-hint");
+  if (!sel || !hint) return;
+  const chosen = (appState.autoThemes || []).find((t) => t.key === sel.value);
+  hint.textContent = chosen?.summary || "Smart AI picks look, music, FX & motion for each clip automatically";
+}
+
+function renderAutoThemes() {
+  const sel = $("auto-theme");
+  if (!sel || !(appState.autoThemes || []).length) return;
+  const prev = sel.value || "auto";
+  sel.innerHTML = "";
+  appState.autoThemes.forEach((t) => {
+    const opt = document.createElement("option");
+    opt.value = t.key;
+    opt.textContent = t.label;
+    sel.appendChild(opt);
+  });
+  sel.value = appState.autoThemes.some((t) => t.key === prev) ? prev : appState.autoThemes[0].key;
+  updateAutoThemeHint();
+}
+
 function updateStudioButtons() {
   const hasVid = Boolean(appState.activeVideoId);
   const busy = Boolean(appState.activeJobId);
+  const allowedTiers = appState.subscription?.plan?.allowed_tiers || ["free"];
+  const proLocked = !allowedTiers.includes("pro");
+  const autoBtn = $("btn-run-auto-edit");
   $("btn-apply-tool").disabled = !hasVid || busy;
-  $("btn-run-auto-edit").disabled = !hasVid || busy;
+  autoBtn.textContent = proLocked ? "Upgrade to PRO to Unlock" : "Run Pro Auto Edit";
+  autoBtn.disabled = !hasVid || busy;
   $("btn-export-video").disabled = !hasVid || busy;
   $("btn-ai-captions").disabled = !hasVid || busy;
 }
@@ -438,6 +468,8 @@ function initStudioUI() {
     }
   });
 
+  $("auto-theme").addEventListener("change", updateAutoThemeHint);
+
   $("auto-edit-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     try {
@@ -446,6 +478,7 @@ function initStudioUI() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           video_id: appState.activeVideoId,
+          theme: $("auto-theme").value,
           look: $("auto-look").value,
           shorts_mode: $("auto-shorts").value,
           title: $("auto-title").value.trim(),
