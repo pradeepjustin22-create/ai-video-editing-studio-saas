@@ -99,8 +99,13 @@ def test_auth_gating_billing_and_video_pipeline():
         )
         assert shorts_try.status_code == 403
 
-        auto_try = client_a.post("/api/studio/auto-edit", json={"video_id": vid_id, "look": "cinematic"})
+        auto_try = client_a.post("/api/studio/auto-edit", json={"video_id": vid_id, "theme": "gaming_action", "look": "auto"})
         assert auto_try.status_code == 403
+
+        state_res = client_a.get("/api/studio/state")
+        assert state_res.status_code == 200
+        theme_keys = {t["key"] for t in state_res.json()["auto_themes"]}
+        assert {"auto", "gaming_action", "cinematic_doc", "youtube_vlog", "clean_tutorial", "anime_cartoon"}.issubset(theme_keys)
 
         exp_1080_try = client_a.post("/api/studio/export", json={"video_id": vid_id, "quality": "1080p"})
         assert exp_1080_try.status_code == 403
@@ -384,5 +389,38 @@ def test_razorpay_checkout_idempotency_failures_and_admin_dashboard(monkeypatch)
         # Disabled customer is blocked from accessing /api/auth/me
         assert cust.get("/api/auth/me").status_code == 401
         assert admin_client.patch(f"/api/admin/users/{cust_row['id']}", json={"is_active": True}).status_code == 200
+
+        # 6. Pro/Admin Auto-Edit Theme Selection (invalid rejected, valid passes theme to engine)
+        import shutil
+        captured_auto_opts = []
+        import routers.studio_routes as studio_routes
+
+        def _fake_auto_edit(src_path, out_path, opts, cb=None):
+            captured_auto_opts.append(opts)
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src_path, out_path)
+            return out_path
+
+        monkeypatch.setattr(studio_routes, "run_pro_auto_edit", _fake_auto_edit)
+
+        adm_demo = admin_client.post("/api/studio/demo")
+        assert adm_demo.status_code == 200
+        adm_vid_id = adm_demo.json()["video"]["id"]
+
+        bad_theme = admin_client.post("/api/studio/auto-edit", json={"video_id": adm_vid_id, "theme": "unknown_theme"})
+        assert bad_theme.status_code == 400
+
+        ok_theme = admin_client.post("/api/studio/auto-edit", json={"video_id": adm_vid_id, "theme": "gaming_action", "look": "auto"})
+        assert ok_theme.status_code == 200
+        assert "Gaming Action Montage" in ok_theme.json()["job"]["label"]
+        ae_job_id = ok_theme.json()["job"]["id"]
+        for _ in range(60):
+            aj = admin_client.get(f"/api/studio/jobs/{ae_job_id}").json()
+            if aj["job"]["status"] in ("completed", "failed"):
+                break
+            time.sleep(0.25)
+        assert aj["job"]["status"] == "completed", aj["job"].get("error")
+        assert captured_auto_opts and captured_auto_opts[0]["theme"] == "gaming_action"
+        assert captured_auto_opts[0]["look"] == "auto"
 
 
