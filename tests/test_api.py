@@ -424,3 +424,27 @@ def test_razorpay_checkout_idempotency_failures_and_admin_dashboard(monkeypatch)
         assert captured_auto_opts[0]["look"] == "auto"
 
 
+def test_demo_reviewer_env_account_seeds_non_admin_user(monkeypatch):
+    import main as web_main
+    from config import settings
+
+    rev_email = _unique_email("rzp_reviewer")
+    rev_pw = "ReviewerPass!2026"
+    monkeypatch.setattr(settings, "demo_reviewer_email", rev_email)
+    monkeypatch.setattr(settings, "demo_reviewer_password", rev_pw)
+    monkeypatch.setattr(settings, "demo_reviewer_name", "Razorpay Compliance")
+
+    seeded = web_main.ensure_demo_reviewer_account()
+    assert seeded is not None
+    assert seeded["email"] == rev_email
+    assert seeded["role"] == "user"
+
+    with TestClient(app) as rev_client:
+        res = rev_client.post("/api/auth/login", json={"email": rev_email, "password": rev_pw})
+        assert res.status_code == 200
+        assert res.json()["user"]["role"] == "user"
+        assert res.json()["subscription"]["effective_plan_code"] == "free"
+        # Non-admin reviewer cannot access Admin Dashboard endpoints
+        assert rev_client.get("/api/admin/payments").status_code == 403
+
+
