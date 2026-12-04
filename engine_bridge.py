@@ -44,6 +44,24 @@ def find_ffprobe() -> str:
     return desktop_engine.find_tool("ffprobe") or r"C:\FFmpeg\bin\ffprobe.exe"
 
 
+def get_auto_themes() -> List[Dict[str, str]]:
+    """Returns Pro Auto-Edit theme presets from the desktop engine."""
+    raw = getattr(desktop_engine, "AUTO_THEMES", None) or {
+        "auto": {
+            "label": "Auto (Smart AI)",
+            "summary": "Smart AI picks look, music, FX & motion for each clip automatically",
+        }
+    }
+    return [
+        {
+            "key": str(k),
+            "label": str(cfg.get("label") or k),
+            "summary": str(cfg.get("summary") or ""),
+        }
+        for k, cfg in raw.items()
+    ]
+
+
 def get_engine_info() -> Dict[str, Any]:
     hw = studio_runtime.get_hardware_profile()
     ffmpeg_path = find_ffmpeg()
@@ -464,9 +482,13 @@ def run_pro_auto_edit(
     Runs Pro One-Click Auto Edit via C:\\Ai_Video_Tool\\ai_video_studio.py in an isolated
     temporary studio workspace so desktop folders are never touched.
     """
-    look = str(options.get("look", "cinematic")).lower()
-    shorts_mode = str(options.get("shorts_mode", "none")).lower()
-    gaming_fx = str(options.get("gaming_fx", "none")).lower()
+    themes_map = getattr(desktop_engine, "AUTO_THEMES", None) or {}
+    theme = str(options.get("theme", "auto") or "auto").strip().lower()
+    if themes_map and theme not in themes_map:
+        theme = "auto"
+    look = str(options.get("look", "auto") or "auto").strip().lower()
+    shorts_mode = str(options.get("shorts_mode", "none") or "none").strip().lower()
+    gaming_fx = str(options.get("gaming_fx", "auto") or "auto").strip().lower()
     title = str(options.get("title", "") or "").strip()
     subtitle = str(options.get("subtitle", "") or "").strip()
     subscribe_text = str(options.get("subscribe_text", "") or "").strip()
@@ -489,13 +511,15 @@ def run_pro_auto_edit(
             "--studio",
             str(studio_root),
             "auto",
+            "--theme",
+            theme,
             "--look",
             look,
             "--max-1080p",
         ]
         if shorts_mode in ("blur", "crop", "face", "fit"):
             cli += ["--shorts-mode", shorts_mode]
-        if gaming_fx in ("neon", "shake", "glitch", "punch", "combo"):
+        if gaming_fx in ("auto", "none", "neon", "shake", "glitch", "punch", "combo"):
             cli += ["--gaming-fx", gaming_fx]
         if title:
             cli += ["--title", title]

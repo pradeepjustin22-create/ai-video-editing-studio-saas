@@ -143,7 +143,7 @@ class Settings:
                     "Unlimited monthly renders & priority processing",
                     "Up to 4K Ultra HD & 3D Stereo export",
                     "Max 2 GB video upload",
-                    "One-Click Auto Edit (Whisper speech + boring-scene cuts + overlays)",
+                    "One-Click Auto Edit & 8 Style Themes (Gaming, Cinema, Vlog, Anime & more)",
                     "AI Background Removal (MediaPipe), Gaming FX & Animation Effects",
                 ],
             },
