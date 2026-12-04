@@ -1044,6 +1044,96 @@ RES_PRESETS = ("original", "720p", "1080p", "2k", "4k")
 RES_SHORT_EDGE = {"original": None, "720p": 720, "1080p": 1080, "2k": 1440, "4k": 2160}
 STEREO_3D_MODES = ("none", "anaglyph", "sbs")
 ANIMATION_MODES = ("none", "ken_burns", "cinematic_pan", "bounce_pop", "letterbox_reveal", "cartoon_cel", "slide_intro")
+AUTO_THEMES = {
+    "auto": {
+        "label": "Auto (Smart AI)",
+        "summary": "Smart AI picks look, music, FX & motion for each clip automatically",
+        "vibe": None,
+        "look": "auto",
+        "gaming_fx": "auto",
+        "color_fx": "auto",
+        "animation": "auto",
+        "beat_sync_mode": "auto",
+        "cut_flash_mode": "auto",
+    },
+    "gaming_action": {
+        "label": "Gaming Action Montage",
+        "summary": "Cyberpunk punch + Action combo FX, bounce motion, beat-sync & cut flash",
+        "vibe": "action_gaming",
+        "look": "cyberpunk",
+        "gaming_fx": "combo",
+        "color_fx": "cinema_glow",
+        "animation": "bounce_pop",
+        "beat_sync_mode": "on",
+        "cut_flash_mode": "on",
+    },
+    "cinematic_doc": {
+        "label": "Cinematic Documentary",
+        "summary": "Teal & orange cinema grade, glow polish, smooth pan, clean audio",
+        "vibe": "cinematic_broll",
+        "look": "cinematic",
+        "gaming_fx": "none",
+        "color_fx": "cinema_glow",
+        "animation": "cinematic_pan",
+        "beat_sync_mode": "off",
+        "cut_flash_mode": "off",
+    },
+    "youtube_vlog": {
+        "label": "High-Energy YouTube Vlog",
+        "summary": "Vibrant pop colour, bloom polish, slide intro, punch zoom & beat-sync",
+        "vibe": "vlog_talking",
+        "look": "vibrant_pop",
+        "gaming_fx": "punch",
+        "color_fx": "bloom",
+        "animation": "slide_intro",
+        "beat_sync_mode": "on",
+        "cut_flash_mode": "off",
+    },
+    "clean_tutorial": {
+        "label": "Clean Tutorial / Tech",
+        "summary": "HDR clarity crispness, calm background music & gentle Ken Burns zoom",
+        "vibe": "tutorial_calm",
+        "look": "hdr_clarity",
+        "gaming_fx": "none",
+        "color_fx": "clarity",
+        "animation": "ken_burns",
+        "beat_sync_mode": "off",
+        "cut_flash_mode": "off",
+    },
+    "anime_cartoon": {
+        "label": "Anime / Cartoon Stylized",
+        "summary": "Vivid cartoon cel shading, neon glow, bloom, beat-sync & flashes",
+        "vibe": "action_gaming",
+        "look": "vivid",
+        "gaming_fx": "neon",
+        "color_fx": "bloom",
+        "animation": "cartoon_cel",
+        "beat_sync_mode": "on",
+        "cut_flash_mode": "on",
+    },
+    "dark_drama": {
+        "label": "Moody Dark Drama",
+        "summary": "Moody dark cinema grade, glow, letterbox reveal & dramatic pacing",
+        "vibe": "dark_moody",
+        "look": "moody_dark",
+        "gaming_fx": "none",
+        "color_fx": "cinema_glow",
+        "animation": "letterbox_reveal",
+        "beat_sync_mode": "off",
+        "cut_flash_mode": "off",
+    },
+    "golden_lifestyle": {
+        "label": "Golden Warm Lifestyle",
+        "summary": "Golden hour warmth, soft bloom & smooth Ken Burns motion",
+        "vibe": "cinematic_broll",
+        "look": "golden_hour",
+        "gaming_fx": "none",
+        "color_fx": "bloom",
+        "animation": "ken_burns",
+        "beat_sync_mode": "auto",
+        "cut_flash_mode": "off",
+    },
+}
 SELFIE_MODEL_URL = ("https://storage.googleapis.com/mediapipe-models/"
                     "image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite")
 
@@ -2060,6 +2150,14 @@ def auto_one(video, studio, args):
         motion = motion_profile(video)
     has_face, detected_face_x = detect_face_presence(video)
     vibe_profile = profile_video_vibe(video, info, words, motion, pic_stats, has_face)
+    theme_key = (getattr(args, "theme", "auto") or "auto").lower()
+    theme_cfg = AUTO_THEMES.get(theme_key, AUTO_THEMES["auto"])
+    if theme_key != "auto":
+        vibe_profile = dict(vibe_profile)
+        if theme_cfg.get("vibe"):
+            vibe_profile["vibe"] = theme_cfg["vibe"]
+        print("\nAuto Edit Theme: %s (%s)" % (theme_cfg["label"], theme_cfg["summary"]))
+        gfx_notes.append("Theme   : %s (%s)" % (theme_cfg["label"], theme_cfg["summary"]))
     print("\nSmart AI Director: detected '%s' (%s)" % (vibe_profile["vibe"], vibe_profile["reason"]))
     gfx_notes.append("Director: %s (%s)" % (vibe_profile["vibe"], vibe_profile["reason"]))
 
@@ -2141,7 +2239,9 @@ def auto_one(video, studio, args):
             gfx_notes.append("BG      : %s removal -> %s" % (bg_remove, bg_replace))
 
         req_anim = getattr(args, "animation", "auto") or "auto"
-        if req_anim == "auto":
+        if req_anim == "auto" and theme_cfg.get("animation") != "auto":
+            anim_mode, anim_why = theme_cfg["animation"], "theme '%s'" % theme_cfg["label"]
+        elif req_anim == "auto":
             anim_mode, anim_why = choose_smart_animation(vibe_profile)
         else:
             anim_mode, anim_why = req_anim, "manual animation selection"
@@ -2190,26 +2290,36 @@ def auto_one(video, studio, args):
             gfx["logo_idx"] = 2 if music else 1
             print("Logo: %s" % logo.name)
             gfx_notes.append("Logo    : %s (top-right corner)" % logo.name)
-        if args.look == "auto":
+        req_look = getattr(args, "look", "auto") or "auto"
+        if req_look == "auto" and theme_cfg.get("look") != "auto":
+            look_name, look_why = theme_cfg["look"], "theme '%s'" % theme_cfg["label"]
+        elif req_look == "auto":
             look_name, look_why = choose_smart_look(vibe_profile)
             print("Colour look (auto): %s (%s)" % (look_name, look_why))
         else:
-            look_name, look_why = args.look, "%s colour look" % args.look
+            look_name, look_why = req_look, "%s colour look" % req_look
         if look_name != "none" and LOOKS.get(look_name):
             gfx["look"] = LOOKS[look_name]
             gfx_notes.append("Look    : %s (%s)" % (look_name, look_why))
 
         smart_fx = choose_smart_visual_fx(vibe_profile, cuts, bool(music), look_name=look_name)
         req_cfx = getattr(args, "color_fx", "auto") or "auto"
-        color_fx = smart_fx["color_fx"] if req_cfx == "auto" else req_cfx
+        if req_cfx == "auto" and theme_cfg.get("color_fx") != "auto":
+            color_fx = theme_cfg["color_fx"]
+        else:
+            color_fx = smart_fx["color_fx"] if req_cfx == "auto" else req_cfx
         if color_fx != "none":
             gfx["color_fx"] = color_fx
             print("Colour visual polish%s: %s" % (" (auto)" if req_cfx == "auto" else "", color_fx))
             gfx_notes.append("ColorFX : %s (%s)" % (color_fx, "auto" if req_cfx == "auto" else "manual"))
         bs_mode = getattr(args, "beat_sync_mode", "auto") or "auto"
+        if bs_mode == "auto" and theme_cfg.get("beat_sync_mode") != "auto":
+            bs_mode = theme_cfg["beat_sync_mode"]
         use_beat_sync = bool(getattr(args, "beat_sync", False) or bs_mode == "on"
                              or (bs_mode == "auto" and smart_fx["beat_sync"]))
         cf_mode = getattr(args, "cut_flash_mode", "auto") or "auto"
+        if cf_mode == "auto" and theme_cfg.get("cut_flash_mode") != "auto":
+            cf_mode = theme_cfg["cut_flash_mode"]
         use_cut_flash = bool(getattr(args, "cut_flash", False) or cf_mode == "on"
                              or (cf_mode == "auto" and smart_fx["cut_flash"]))
 
@@ -2226,7 +2336,10 @@ def auto_one(video, studio, args):
                 print("Music beat-sync: could not detect beats (continuing with voice ducking).")
 
         req_gfx = getattr(args, "gaming_fx", "auto") or "auto"
-        gaming_mode = smart_fx["gaming_fx"] if req_gfx == "auto" else req_gfx
+        if req_gfx == "auto" and theme_cfg.get("gaming_fx") != "auto":
+            gaming_mode = theme_cfg["gaming_fx"]
+        else:
+            gaming_mode = smart_fx["gaming_fx"] if req_gfx == "auto" else req_gfx
         if gaming_mode != "none":
             edited_peaks = []
             if gaming_mode in ("punch", "combo"):
@@ -2419,6 +2532,8 @@ def main():
     u.add_argument("--beat-sync-mode", choices=["auto", "on", "off"], default="auto",
                    help="music beat-sync mode: auto (default), on, or off")
     u.add_argument("--no-boring", action="store_true", help="do not look for boring scenes")
+    u.add_argument("--theme", choices=list(AUTO_THEMES), default="auto",
+                   help="auto-edit style theme preset: auto (default), or " + ", ".join(AUTO_THEMES))
     u.add_argument("--look", choices=["auto"] + list(LOOKS), default="auto",
                    help="colour look: auto (default), or " + ", ".join(LOOKS))
     u.add_argument("--color-fx", choices=["auto"] + list(COLOR_FX_MODES), default="auto",
