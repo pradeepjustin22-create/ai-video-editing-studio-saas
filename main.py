@@ -10,6 +10,8 @@ import html
 import os
 import sys
 from pathlib import Path
+from contextlib import asynccontextmanager
+from typing import Any, Dict, Optional
 
 # Ensure web_app directory is on sys.path even when launched from another directory
 WEB_APP_DIR = Path(__file__).resolve().parent
@@ -20,6 +22,7 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
+from auth import hash_password, verify_password
 from config import STATIC_DIR, settings
 from database import db
 from routers.account_routes import router as account_router
@@ -28,7 +31,39 @@ from routers.auth_routes import router as auth_router
 from routers.billing_routes import router as billing_router
 from routers.studio_routes import router as studio_router
 
-app = FastAPI(title=settings.app_name, version="1.0.0")
+def ensure_demo_reviewer_account() -> Optional[Dict[str, Any]]:
+    """Seeds/syncs an optional non-admin reviewer demo account from Render env vars."""
+    email = (settings.demo_reviewer_email or "").strip().lower()
+    password = settings.demo_reviewer_password or ""
+    if not email or len(password) < 6:
+        return None
+    if email in settings.admin_emails:
+        return None
+    existing = db.get_user_by_email(email)
+    if not existing:
+        return db.create_user(
+            email=email,
+            full_name=settings.demo_reviewer_name,
+            password_hash=hash_password(password),
+            role="user",
+        )
+    if existing.get("role") != "user":
+        existing = db.set_user_role(existing["id"], "user")
+    if not existing.get("is_active"):
+        db.admin_set_user_active(existing["id"], True)
+    if not verify_password(password, existing["password_hash"]):
+        db.update_user_password(existing["id"], hash_password(password))
+    return db.get_user_by_email(email)
+
+
+@asynccontextmanager
+async def _lifespan(_app: FastAPI):
+    ensure_demo_reviewer_account()
+    yield
+
+
+app = FastAPI(title=settings.app_name, version="1.0.0", lifespan=_lifespan)
+ensure_demo_reviewer_account()
 
 app.include_router(auth_router)
 app.include_router(billing_router)
