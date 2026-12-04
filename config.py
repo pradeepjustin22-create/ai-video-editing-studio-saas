@@ -72,6 +72,9 @@ class Settings:
     cookie_name: str = "studio_session"
     cookie_secure: bool = _env_bool("COOKIE_SECURE", False)
     admin_emails_raw: str = os.environ.get("ADMIN_EMAILS", "admin@studio.local")
+    demo_reviewer_email: str = os.environ.get("DEMO_REVIEWER_EMAIL", "").strip().lower()
+    demo_reviewer_password: str = os.environ.get("DEMO_REVIEWER_PASSWORD", "")
+    demo_reviewer_name: str = os.environ.get("DEMO_REVIEWER_NAME", "Razorpay Reviewer").strip() or "Razorpay Reviewer"
 
     currency: str = os.environ.get("CURRENCY", "INR").upper()
     basic_name: str = os.environ.get("PLAN_BASIC_NAME", "Basic")
