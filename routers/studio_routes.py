@@ -24,6 +24,7 @@ from engine_bridge import (
     extract_thumbnail,
     generate_ai_captions_for_video,
     generate_demo_clip,
+    get_auto_themes,
     get_engine_info,
     probe_video,
     run_pro_auto_edit,
@@ -51,9 +52,10 @@ class ApplyToolRequest(BaseModel):
 
 class AutoEditRequest(BaseModel):
     video_id: str
-    look: str = "cinematic"
+    theme: str = "auto"
+    look: str = "auto"
     shorts_mode: str = "none"
-    gaming_fx: str = "none"
+    gaming_fx: str = "auto"
     title: str = ""
     subtitle: str = ""
     subscribe_text: str = "SUBSCRIBE NOW"
@@ -92,6 +94,7 @@ def studio_state(user=Depends(get_current_user)):
         "engine": get_engine_info(),
         "subscription": sub_ctx,
         "tools": _annotate_tools(sub_ctx),
+        "auto_themes": get_auto_themes(),
         "videos": db.list_videos_for_user(user["id"]),
         "jobs": db.list_jobs_for_user(user["id"]),
     }
@@ -213,14 +216,20 @@ def auto_edit_endpoint(body: AutoEditRequest, user=Depends(get_current_user)):
     src = db.get_video_for_user(body.video_id, user["id"])
     if not src:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Source video not found.")
+    themes_by_key = {t["key"]: t for t in get_auto_themes()}
+    theme_key = (body.theme or "auto").strip().lower()
+    if theme_key not in themes_by_key:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Unknown auto-edit theme: {body.theme}")
+    theme_label = themes_by_key[theme_key]["label"]
     src_path = resolve_user_file(user["id"], src["rel_path"])
     opts = body.model_dump()
+    opts["theme"] = theme_key
 
     job = enqueue_video_job(
         user_id=user["id"],
         source_video=src,
         job_type="auto_edit",
-        label=f"Auto Edit ({body.look})",
+        label=f"Auto Edit ({theme_label})",
         role="preview",
         tool_name="Auto Edit",
         worker_fn=lambda out_path, cb: run_pro_auto_edit(src_path, out_path, opts, cb),
